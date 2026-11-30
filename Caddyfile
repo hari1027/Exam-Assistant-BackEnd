@@ -1,0 +1,12 @@
+# HTTPS for the API: Caddy gets and renews a free certificate for API_DOMAIN
+# (e.g. 140-245-1-2.sslip.io) and passes every request to the API container.
+{$API_DOMAIN} {
+	encode gzip
+	request_body {
+		max_size 100MB
+	}
+	reverse_proxy api:8000 {
+		# send AI answers to the browser as they are written
+		flush_interval -1
+	}
+}

@@ -1,0 +1,45 @@
+# Exam Assistant on one server (Oracle Cloud Always Free): the API, and Caddy in
+# front of it for HTTPS. Start with:   docker compose up -d --build
+# Settings come from .env in this folder (including API_DOMAIN for HTTPS).
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: "8000"
+      # Kept on the server's disk in Docker volumes (they survive updates and restarts).
+      STORAGE_DIR: /home/app/data/storage
+      QDRANT_PATH: /home/app/data/qdrant
+    volumes:
+      - app_data:/home/app/data
+      - model_cache:/home/app/.cache
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 120s
+      retries: 3
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?Set API_DOMAIN in .env, e.g. 140-245-1-2.sslip.io}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+
+volumes:
+  app_data:
+  model_cache:
+  caddy_data:
+  caddy_config:
