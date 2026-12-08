@@ -1,7 +1,8 @@
 # HTTPS for the API: Caddy gets and renews a free certificate for API_DOMAIN
 # (e.g. 140-245-1-2.sslip.io) and passes every request to the API container.
 {$API_DOMAIN} {
-	encode gzip
+	# No compression here: Cloudflare compresses for the browser, and compressing
+	# here would hold back streamed answers and keep-alive spaces.
 	request_body {
 		max_size 100MB
 	}

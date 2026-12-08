@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api import admin, auth, health, library_admin, school
 from app.core.config import settings
 from app.core.database import check_rls_safety
+from app.core.keepalive import KeepAlive
 from app.library.worker import start_worker, stop_worker
 
 log = logging.getLogger("uvicorn.error")
@@ -32,6 +33,8 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# Slow saves send spaces while they work, so Cloudflare doesn't give up (error 524).
+app.add_middleware(KeepAlive)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,

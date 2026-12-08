@@ -4,6 +4,7 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, Request, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 
@@ -114,7 +115,7 @@ async def pattern_from_sample(_: SchoolAdmin, file: UploadFile):
             status.HTTP_413_CONTENT_TOO_LARGE, f"The file is larger than {MAX_SAMPLE_MB} MB."
         )
     try:
-        pattern = rules.read_sample(data, file.filename or "sample paper")
+        pattern = await run_in_threadpool(rules.read_sample, data, file.filename or "sample paper")
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
     except QuotaExhausted as exc:
